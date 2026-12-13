@@ -1,0 +1,365 @@
+// EduManage Prisma Schema
+// Run: prisma generate && prisma db push (or prisma migrate dev)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  PARTIAL
+  OVERDUE
+  REFUNDED
+}
+
+/* ============================================================
+   AUTH & USERS
+   ============================================================ */
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String
+  firstName     String
+  lastName      String
+  phone         String?
+  avatar        String?
+  role          Role      @default(STUDENT)
+  isActive      Boolean   @default(true)
+  emailVerified DateTime?
+  lastLoginAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  student       Student?
+  teacher       Teacher?
+  sessions      Session[]
+  auditLogs     AuditLog[]
+
+  @@index([email])
+  @@index([role])
+  @@index([isActive])
+}
+
+/* ============================================================
+   SESSIONS (JWT refresh / device sessions)
+   ============================================================ */
+model Session {
+  id           String   @id @default(uuid())
+  userId       String
+  token        String   @unique
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+  ipAddress    String?
+  userAgent    String?
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@index([expiresAt])
+}
+
+/* ============================================================
+   AUDIT LOGS
+   ============================================================ */
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+/* ============================================================
+   STUDENTS
+   ============================================================ */
+model Student {
+  id             String   @id @default(uuid())
+  userId         String   @unique
+  studentId      String   @unique // e.g. STU-0001
+  dateOfBirth    DateTime?
+  gender         String?
+  address        String?
+  city           String?
+  state          String?
+  postalCode     String?
+  country        String?
+  parentName     String?
+  parentPhone    String?
+  parentEmail    String?
+  emergencyContact String?
+  bloodGroup     String?
+  admissionDate  DateTime @default(now())
+  gradeLevel     String? // e.g. Grade 10
+  section        String? // e.g. A
+  rollNumber     String?
+  isActive       Boolean  @default(true)
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attendance     Attendance[]
+  results        Result[]
+  feePayments    FeePayment[]
+  fees           Fee[]
+  enrollments    Enrollment[]
+  academicRecord AcademicRecord[]
+
+  @@index([studentId])
+  @@index([gradeLevel])
+  @@index([section])
+  @@index([isActive])
+}
+
+/* ============================================================
+   TEACHERS
+   ============================================================ */
+model Teacher {
+  id             String   @id @default(uuid())
+  userId         String   @unique
+  teacherId      String   @unique // e.g. TCH-0001
+  employeeId     String?
+  subject        String?
+  department     String?
+  qualification  String?
+  experience     Int? // years
+  hireDate       DateTime @default(now())
+  phone          String?
+  address        String?
+  salary         Decimal?
+  isActive       Boolean  @default(true)
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attendance     Attendance[] // teacher self-attendance
+  classes        Class[]    // classes taught
+  academicRecord AcademicRecord[]
+
+  @@index([teacherId])
+  @@index([department])
+  @@index([isActive])
+}
+
+/* ============================================================
+   CLASSES / SUBJECTS
+   ============================================================ */
+model Class {
+  id          String   @id @default(uuid())
+  name        String   // e.g. Mathematics 101
+  code        String   @unique // e.g. MATH101
+  description String?
+  teacherId   String
+  gradeLevel  String?
+  section     String?
+  roomNumber  String?
+  startDate   DateTime?
+  endDate     DateTime?
+  isActive    Boolean  @default(true)
+
+  teacher     Teacher  @relation(fields: [teacherId], references: [id])
+  enrollments Enrollment[]
+  attendances Attendance[]
+  exams       Exam[]
+  academicRecord AcademicRecord[]
+
+  @@index([teacherId])
+  @@index([code])
+  @@index([gradeLevel])
+  @@index([isActive])
+}
+
+/* ============================================================
+   ENROLLMENTS (student <-> class)
+   ============================================================ */
+model Enrollment {
+  id        String   @id @default(uuid())
+  studentId String
+  classId   String
+  enrolledAt DateTime @default(now())
+  isActive  Boolean  @default(true)
+
+  student   Student  @relation(fields: [studentId], references: [id])
+  class     Class    @relation(fields: [classId], references: [id])
+
+  @@unique([studentId, classId])
+  @@index([studentId])
+  @@index([classId])
+  @@index([isActive])
+}
+
+/* ============================================================
+   ATTENDANCE
+   ============================================================ */
+model Attendance {
+  id          String             @id @default(uuid())
+  studentId   String?
+  teacherId   String? // teacher self-attendance
+  classId     String
+  date        DateTime           @default(now())
+  status      AttendanceStatus   @default(PRESENT)
+  markedBy    String? // user id who marked
+  remarks     String?
+
+  student     Student?   @relation(fields: [studentId], references: [id])
+  teacher     Teacher?   @relation(fields: [teacherId], references: [id])
+  class       Class      @relation(fields: [classId], references: [id])
+
+  @@unique([studentId, classId, date])
+  @@index([classId, date])
+  @@index([studentId])
+  @@index([date])
+  @@index([status])
+}
+
+/* ============================================================
+   EXAMINATIONS
+   ============================================================ */
+model Exam {
+  id          String   @id @default(uuid())
+  title       String   // e.g. Midterm Exam
+  classId     String
+  subject     String
+  examType    String   // MIDTERM, FINAL, QUIZ, ASSIGNMENT
+  maxMarks    Int      @default(100)
+  passingMarks Int     @default(40)
+  examDate    DateTime
+  duration    Int? // minutes
+  description String?
+  isPublished Boolean  @default(false)
+
+  class       Class    @relation(fields: [classId], references: [id])
+  results     Result[]
+
+  @@index([classId])
+  @@index([examType])
+  @@index([isPublished])
+}
+
+/* ============================================================
+   RESULTS / GRADES
+   ============================================================ */
+model Result {
+  id           String   @id @default(uuid())
+  studentId    String
+  examId       String
+  marksObtained Int
+  grade        String? // computed letter grade
+  gpa          Decimal?
+  remarks      String?
+  published    Boolean  @default(false)
+
+  student      Student  @relation(fields: [studentId], references: [id])
+  exam         Exam     @relation(fields: [examId], references: [id])
+
+  @@unique([studentId, examId])
+  @@index([studentId])
+  @@index([examId])
+  @@index([published])
+}
+
+/* ============================================================
+   FEES
+   ============================================================ */
+model Fee {
+  id          String      @id @default(uuid())
+  studentId   String
+  title       String      // e.g. Tuition Fee - Fall 2024
+  description String?
+  amount      Decimal
+  dueDate     DateTime
+  status      PaymentStatus @default(PENDING)
+  issuedAt    DateTime    @default(now())
+
+  student     Student     @relation(fields: [studentId], references: [id])
+  payments    FeePayment[]
+
+  @@index([studentId])
+  @@index([status])
+  @@index([dueDate])
+}
+
+/* ============================================================
+   FEE PAYMENTS
+   ============================================================ */
+model FeePayment {
+  id           String   @id @default(uuid())
+  feeId        String
+  studentId    String
+  amount       Decimal
+  paymentDate  DateTime @default(now())
+  method       String   // cash, card, online, bank_transfer
+  transactionId String?
+  receiptUrl   String?
+  notes        String?
+  recordedBy   String? // user id
+
+  fee          Fee      @relation(fields: [feeId], references: [id])
+  student      Student  @relation(fields: [studentId], references: [id])
+
+  @@index([feeId])
+  @@index([studentId])
+  @@index([paymentDate])
+}
+
+/* ============================================================
+   ACADEMIC RECORDS (transcripts / report cards)
+   ============================================================ */
+model AcademicRecord {
+  id           String   @id @default(uuid())
+  studentId    String
+  classId      String
+  teacherId    String?
+  academicYear String   // e.g. 2024-2025
+  term         String   // e.g. Fall, Spring
+  totalMarks   Int
+  obtainedMarks Int
+  percentage   Decimal
+  grade        String
+  rank         Int?
+  remarks      String?
+  createdAt    DateTime @default(now())
+
+  student      Student  @relation(fields: [studentId], references: [id])
+  class        Class    @relation(fields: [classId], references: [id])
+  teacher      Teacher? @relation(fields: [teacherId], references: [id])
+
+  @@index([studentId])
+  @@index([classId])
+  @@index([academicYear])
+  @@index([term])
+}
+
+/* ============================================================
+   SYSTEM SETTINGS
+   ============================================================ */
+model Settings {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
