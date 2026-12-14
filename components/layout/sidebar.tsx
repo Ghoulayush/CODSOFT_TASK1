@@ -6,24 +6,18 @@ import { useEffect, useState } from "react"
 import {
   LayoutDashboard,
   Users,
-  User,
   UserPlus,
   Clock,
-  List,
   BarChart3,
   CreditCard,
   FileText,
   Settings,
-  Shield,
   School,
-  LogOut,
-  ChevronRight,
   Menu,
   X,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
 interface SidebarProps {
   user?: { name?: string | null; email?: string | null; role?: string | null; avatar?: string | null }
@@ -83,7 +77,7 @@ export default function Sidebar({ user }: SidebarProps) {
 
       <div className="flex-1 overflow-y-auto p-3 space-y-1">
         {!collapsed && user && (
-          <div className="flex items-center gap-3 px-2 py-2 mb-3 rounded-lg hover:bg-muted cursor-pointer transition-colors group">
+          <Link href="/account" className="flex items-center gap-3 px-2 py-2 mb-3 rounded-lg hover:bg-muted transition-colors group">
             {user.avatar ? (
               <img src={user.avatar} alt="avatar" className="h-10 w-10 rounded-full object-cover border border-border" />
             ) : (
@@ -93,9 +87,9 @@ export default function Sidebar({ user }: SidebarProps) {
             )}
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-foreground truncate">{user.name}</p>
-              <p className="text-xs text-muted-foreground truncate capitalize">{user.role}</p>
+              <p className="text-xs text-muted-foreground truncate capitalize">{user.role?.toLowerCase()}</p>
             </div>
-          </div>
+          </Link>
         )}
 
         <nav className="space-y-1">
@@ -121,42 +115,6 @@ export default function Sidebar({ user }: SidebarProps) {
             )
           })}
         </nav>
-      </div>
-
-      <div className="p-4 border-t border-border">
-        <DropdownMenu>
-          <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
-            <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-sm font-medium">
-              {user?.name?.split(' ').map((n) => n[0]).join('')?.toUpperCase() || 'U'}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm text-foreground truncate">{user?.name}</p>
-              <p className="text-xs text-muted-foreground truncate capitalize">{user?.role}</p>
-            </div>
-            <ChevronRight className="ml-auto h-4 w-4 opacity-50" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-48">
-            <DropdownMenuItem className="text-sm">
-              <div className="flex items-center gap-2">
-                <User className="h-4 w-4" />
-                Profile
-              </div>
-            </DropdownMenuItem>
-            <DropdownMenuItem className="text-sm">
-              <div className="flex items-center gap-2">
-                <Settings className="h-4 w-4" />
-                Settings
-              </div>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-sm text-destructive" onClick={() => { window.location.href = '/api/auth/logout' }}>
-              <div className="flex items-center gap-2">
-                <LogOut className="h-4 w-4" />
-                Sign out
-              </div>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
       </div>
     </aside>
   )

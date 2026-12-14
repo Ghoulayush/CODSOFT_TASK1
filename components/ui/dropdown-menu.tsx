@@ -17,7 +17,7 @@ const DropdownMenuContent = React.forwardRef<
     <DropdownMenuPrimitive.Content
       ref={ref}
       className={cn(
-        "bg-card border border-input rounded-md p-1 shadow-md w-60",
+        "z-[100] bg-card text-card-foreground border border-input rounded-md p-1 shadow-md w-60",
         className
       )}
       {...props}

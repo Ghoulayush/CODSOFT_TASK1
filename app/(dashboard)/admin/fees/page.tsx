@@ -164,7 +164,7 @@ export default function FeesPage() {
                   {f.student?.studentId} — {f.student?.user?.firstName} {f.student?.user?.lastName}
                 </TableCell>
                 <TableCell>{f.title}</TableCell>
-                <TableCell className="center text-sm font-medium">{formatCurrency(f.amount)}</TableCell>
+                <TableCell className="center text-sm font-medium">{formatCurrency(Number(f.amount))}</TableCell>
                 <TableCell className="center text-sm">{formatDate(f.dueDate)}</TableCell>
                 <TableCell className="center">
                   <Badge

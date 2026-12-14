@@ -4,9 +4,9 @@ import { useEffect } from "react"
 import { usePathname, useRouter } from "next/navigation"
 
 export const ROLE_ROUTES: Record<string, string[]> = {
-  ADMIN: ["/admin"],
-  TEACHER: ["/teacher"],
-  STUDENT: ["/student"],
+  ADMIN: ["/admin", "/account"],
+  TEACHER: ["/teacher", "/account"],
+  STUDENT: ["/student", "/account"],
 }
 
 export const DEFAULT_ROUTE: Record<string, string> = {

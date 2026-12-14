@@ -37,7 +37,7 @@ export default async function StudentDashboardPage() {
     where: { userId: user?.id || "" },
     include: {
       enrollments: { include: { class: true } },
-      attendance: { take: 5, orderBy: [{ date: "desc" }] },
+      attendance: { take: 5, orderBy: [{ date: "desc" }], include: { class: true } },
       results: { take: 5, orderBy: [{ id: "desc" }], include: { exam: true } },
       feePayments: { take: 5, orderBy: [{ paymentDate: "desc" }] },
     },
@@ -138,7 +138,7 @@ export default async function StudentDashboardPage() {
                   <div key={a.id} className="flex items-center justify-between p-2 border rounded-lg bg-muted/50">
                     <div>
                       <p className="text-sm font-medium">{formatDate(a.date)}</p>
-                      <p className="text-xs text-muted-foreground">{a.class.name}</p>
+                      <p className="text-xs text-muted-foreground">{a.class?.name || "—"}</p>
                     </div>
                     <Badge
                       variant={
@@ -173,7 +173,7 @@ export default async function StudentDashboardPage() {
                       <p className="text-sm font-medium">{p.method}</p>
                       <p className="text-xs text-muted-foreground">{formatDate(p.paymentDate)}</p>
                     </div>
-                    <p className="text-sm font-medium">{formatCurrency(p.amount)}</p>
+                    <p className="text-sm font-medium">{formatCurrency(Number(p.amount))}</p>
                   </div>
                 ))}
                 {student?.feePayments.length === 0 && (
